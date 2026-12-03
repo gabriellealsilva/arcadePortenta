@@ -22,10 +22,11 @@ It is a one-person project. The author works on Windows 11 with VS Code, CMake, 
 | `Videogame/CPS-1/core/` | Platform-independent CPS-1 emulation: `Cps1System` (MAME-accurate memory map, Musashi glue, palette build, provisional frame render), `CpsBConfig` (per-title CPS-B ID/multiplier/input setup), `RomLayout.h` + `GameLayouts.cpp` + `Games/*.h` (per-title ROM chip layouts) |
 | `Videogame/CPS-1/Rom/` | `RomDefs.h` (`RomEntry`, `GameDescriptor`) and `IRomSource.h` (CRTP ROM-source base) |
 | `Videogame/CPS-1/UI/BootloaderMenu.h` | Backend-neutral bootloader menu logic, shared by emulator and hardware |
-| `Firmware/Emulation/` | **Host (Windows/SDL3) backend**: `main.cpp` (flow + event loop), `CommandLine`, `SdlDisplay` (window/renderer/texture), `GameSession` (ROM buffers + running system), `Snapshot` (PNG), `FilesystemRomSource`, `RomAssembler`, `BootloaderMenu.h`, `Log.h` |
+| `Firmware/Emulation/` | **Host (Windows/SDL3) backend**: `main.cpp` (flow + event loop), `CommandLine`, `SdlDisplay` (window/renderer/texture), `GameSession` (ROM buffers + running system), `Snapshot` (PNG), `FilesystemRomSource`, `RomAssembler`, `BootloaderMenu.h`, `EmulatorLog.cpp` |
 | `Firmware/Loop/` | Firmware entry points for CM7 / CM4 (`mainFirmware.cpp`, currently empty loops) |
 | `Hardware/Portenta/CPS1/` | STM32CubeMX project (`CPS_1.ioc`, `CPS_1.cubemx_script`), generated HAL init for CM7/CM4/Common, linker scripts in `Memory/` |
 | `Hardware/CarrierPCB/` | **KiCad 10 project for the carrier PCB** (schematics, empty PCB layout, `gen_sch.py` generator) |
+| `Drivers/` | Driver interfaces, the same for every target (`Log.h`); each target implements them. MCU-level peripherals (UART, SPI, QSPI…) will go in `Peripherals/` |
 | `HAL/ST/` | Vendored STM32H7 HAL + CMSIS (git-ignored) |
 | `External/musashi/` | CMake wrapper around the Musashi 68000 core (fetched/generated at configure time) |
 | `cmake/` | Build modules: toolchain, flags, HAL, CubeMX, firmware, console targets |
@@ -135,7 +136,7 @@ There is **no automated test suite or CI yet**. Verify host changes by building 
 - **No exceptions, no RTTI, no thread-safe statics** (`-fno-exceptions -fno-rtti -fno-threadsafe-statics`). Return `bool`/status values instead of throwing.
 - **Embedded-friendly core:** no heap allocation in `Videogame/` hot paths, prefer `std::span`/fixed arrays, avoid virtual dispatch.
 - `Cps1System` is a singleton in practice: Musashi dispatches through a global pointer, so only one instance may be alive.
-- Logging goes through the `LOG` macro in `Firmware/Emulation/Log.h`. It is compiled out in release builds.
+- Logging goes through the `LOG` macro in `Drivers/Log.h`, which only declares `drivers::logMessage`; the emulator implements it in `Firmware/Emulation/EmulatorLog.cpp` (SDL), the firmware in `Firmware/Loop/HardwareLog.cpp` (stub for now; Segger RTT planned). It is compiled out in release builds.
 - **Do not hand-edit CubeMX-generated files** in `Hardware/Portenta/CPS1/{CM7,CM4,Common}`. Change `CPS_1.ioc` and regenerate with `CPS_1.cubemx_script`.
 - Prefer small, focused commits on a feature branch. `main` is the integration branch and work lands through pull requests.
 
