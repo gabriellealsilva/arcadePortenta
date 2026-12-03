@@ -66,6 +66,7 @@ Legend: `[x]` done · `[~]` partly done · `[ ]` not started
 - [ ] "Blink an LED on M7" milestone
 - [ ] Clock tree: M7 480 MHz, M4 240 MHz, PLL3 for the pixel clock (25.175 MHz and ~8 MHz). HSE and LSE are oscillators (bypass mode); drive PH1 (OSCEN) high before starting HSE
 - [ ] Open the PA0/PC2/PC3 analog switches at boot (`HAL_SYSCFG_AnalogSwitchConfig`): they are 165-chain digital pins
+- [ ] CM7 linker script (`Hardware/Portenta/CPS1/Memory/stm32h747xx_flash_CM7.ld`) declares only DTCM (128 KB) as RAM. Add AXI SRAM (`0x24000000`, 512 KB), SRAM1–3 (`0x30000000`), SRAM4 (`0x38000000`) and SDRAM (`0x70000000`, 8 MB) as regions with sections to place data in; verify every address/size against RM0399. Fix the matching memory-map table in `AGENTS.md` (it wrongly puts SRAM1/2/3 at `0x24000000`, 192 KB). Needed before the CPS-1 core can link into the firmware
 - [ ] MPU and cache setup (framebuffer write-through, DMA buffers non-cacheable)
 - [ ] FMC SDRAM init + framebuffer placement
 - [ ] QSPI memory-mapped (XIP) init at `0x90000000`
