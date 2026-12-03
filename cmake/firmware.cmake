@@ -3,6 +3,7 @@
 # ---------------------------------------------------------------------------
 set(FIRMWARE_SRC
     ${CMAKE_SOURCE_DIR}/Firmware/Loop/mainFirmware.cpp
+    ${CMAKE_SOURCE_DIR}/Firmware/Loop/HardwareLog.cpp
 )
 
 set(FIRMWARE_INCLUDES
@@ -33,6 +34,7 @@ set(EMULATION_SRC
     ${CMAKE_SOURCE_DIR}/Firmware/Emulation/GameSession.cpp
     ${CMAKE_SOURCE_DIR}/Firmware/Emulation/SdlDisplay.cpp
     ${CMAKE_SOURCE_DIR}/Firmware/Emulation/Snapshot.cpp
+    ${CMAKE_SOURCE_DIR}/Firmware/Emulation/EmulatorLog.cpp
     ${CMAKE_SOURCE_DIR}/Videogame/CPS-1/core/Cps1System.cpp
     ${CMAKE_SOURCE_DIR}/Videogame/CPS-1/core/GameLayouts.cpp
     ${CMAKE_SOURCE_DIR}/Videogame/CPS-1/core/CpsBConfig.cpp
