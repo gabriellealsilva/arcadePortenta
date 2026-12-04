@@ -28,26 +28,21 @@ set(MUSASHI_SOURCES
 
 if(CMAKE_CROSSCOMPILING)
     # m68kmake must run on the BUILD HOST: compile and run it at configure time
-    # with the MSYS2 GCC, before the ARM build starts.
-    find_program(HOST_C_COMPILER
-        NAMES gcc.exe gcc cc
-        PATHS "C:/msys64/ucrt64/bin" "C:/msys64/mingw64/bin"
-        DOC "Host C compiler used to build the m68kmake code-generator tool"
-        REQUIRED
-    )
-
-    if(CMAKE_HOST_WIN32)
-        set(M68KMAKE_EXE "${MUSASHI_GEN}/m68kmake.exe")
-    else()
-        set(M68KMAKE_EXE "${MUSASHI_GEN}/m68kmake")
+    # with the host C compiler (HOST_C_COMPILER, host.cmake), before the ARM
+    # build starts.
+    if(NOT HOST_C_COMPILER)
+        message(FATAL_ERROR "No host C compiler found: set HOST_C_COMPILER in the preset")
     endif()
 
+    set(M68KMAKE_EXE "${MUSASHI_GEN}/m68kmake${HOST_EXE_SUFFIX}")
+
     # Prepend the compiler's own bin dir so its runtime DLLs are found
-    # even when the cross-compile preset doesn't add MSYS2 to PATH.
+    # even when the cross-compile preset doesn't add it to PATH.
     get_filename_component(HOST_COMPILER_DIR "${HOST_C_COMPILER}" DIRECTORY)
+    set(HOST_TOOL_PATH "${HOST_COMPILER_DIR}${HOST_PATH_SEPARATOR}$ENV{PATH}")
 
     execute_process(
-        COMMAND "${CMAKE_COMMAND}" -E env "PATH=${HOST_COMPILER_DIR};$ENV{PATH}"
+        COMMAND "${CMAKE_COMMAND}" -E env "PATH=${HOST_TOOL_PATH}"
             "${HOST_C_COMPILER}" -w "${MUSASHI_SRC}/m68kmake.c" -o "${M68KMAKE_EXE}"
         RESULT_VARIABLE compile_result
     )
@@ -56,7 +51,7 @@ if(CMAKE_CROSSCOMPILING)
     endif()
 
     execute_process(
-        COMMAND "${CMAKE_COMMAND}" -E env "PATH=${HOST_COMPILER_DIR};$ENV{PATH}"
+        COMMAND "${CMAKE_COMMAND}" -E env "PATH=${HOST_TOOL_PATH}"
             "${M68KMAKE_EXE}" "${MUSASHI_GEN}" "${MUSASHI_SRC}/m68k_in.c"
         RESULT_VARIABLE gen_result
     )
