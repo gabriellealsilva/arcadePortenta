@@ -5,29 +5,20 @@ set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 
 set(CMAKE_ARM_COMPILATION 1)
 
-# Toolchain path - adjust if needed
-set(TOOLCHAIN_PATH "C:/arm-none-eabi/14.3_rel1")
+# TOOLCHAIN (the ARM GCC install folder) comes from the preset.
+include(${CMAKE_CURRENT_LIST_DIR}/host.cmake)
 
 set(TOOLCHAIN_PREFIX "arm-none-eabi-")
 
-if (${CMAKE_HOST_WIN32})
-    set(SUFFIX ".exe")
-    set(SIMPLE_GREP "findstr")
-else ()
-    set(SUFFIX "")
-    set(SIMPLE_GREP "grep")
-endif ()
-
-
 # Set the toolchain tools
-set(CMAKE_C_COMPILER   "${TOOLCHAIN}/bin/arm-none-eabi-gcc${SUFFIX}")
-set(CMAKE_CXX_COMPILER "${TOOLCHAIN}/bin/arm-none-eabi-g++${SUFFIX}")
-set(CMAKE_ASM_COMPILER "${TOOLCHAIN}/bin/arm-none-eabi-gcc${SUFFIX}")
+set(CMAKE_C_COMPILER   "${TOOLCHAIN}/bin/${TOOLCHAIN_PREFIX}gcc${HOST_EXE_SUFFIX}")
+set(CMAKE_CXX_COMPILER "${TOOLCHAIN}/bin/${TOOLCHAIN_PREFIX}g++${HOST_EXE_SUFFIX}")
+set(CMAKE_ASM_COMPILER "${TOOLCHAIN}/bin/${TOOLCHAIN_PREFIX}gcc${HOST_EXE_SUFFIX}")
 
-set(CMAKE_OBJCOPY      "${TOOLCHAIN}/bin/arm-none-eabi-objcopy${SUFFIX}")
-set(CMAKE_SIZE         "${TOOLCHAIN}/bin/arm-none-eabi-size${SUFFIX}")
-set(CMAKE_OBJDUMP      "${TOOLCHAIN}/bin/arm-none-eabi-objdump${SUFFIX}")
-set(CMAKE_NM           "${TOOLCHAIN}/bin/arm-none-eabi-nm${SUFFIX}")
+set(CMAKE_OBJCOPY      "${TOOLCHAIN}/bin/${TOOLCHAIN_PREFIX}objcopy${HOST_EXE_SUFFIX}")
+set(CMAKE_SIZE         "${TOOLCHAIN}/bin/${TOOLCHAIN_PREFIX}size${HOST_EXE_SUFFIX}")
+set(CMAKE_OBJDUMP      "${TOOLCHAIN}/bin/${TOOLCHAIN_PREFIX}objdump${HOST_EXE_SUFFIX}")
+set(CMAKE_NM           "${TOOLCHAIN}/bin/${TOOLCHAIN_PREFIX}nm${HOST_EXE_SUFFIX}")
 
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)

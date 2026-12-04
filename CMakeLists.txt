@@ -47,6 +47,7 @@ message("COPY_PROTECTION_DISABLED is " ${COPY_PROTECTION_DISABLED})
 message("ASAN is " ${ASAN})
 
 #include(cmake/bootloader.cmake)
+include(cmake/host.cmake)
 include(cmake/get_cpm.cmake)
 include(cmake/consoles.cmake)
 include(cmake/cubeMx.cmake)

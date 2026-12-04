@@ -1,18 +1,9 @@
-if (${CI_CUBEMX})
-    set(xvfbCommand xvfb-run --server-args=/"-screen 0 1280x800x24/")
-    set(javaCommand /usr/local/STMicroelectronics/STM32Cube/STM32CubeMX/jre/bin/java)
-    set(CubeMXCommand ${xvfbCommand} ${javaCommand})
-    set (CubeMXParam "/usr/local/STMicroelectronics/STM32Cube/STM32CubeMX/STM32CubeMX")
+# STM32CubeMX runs headless from its own bundled Java. CUBEMX_DIR and
+# HOST_EXE_SUFFIX come from host.cmake.
+set(CubeMXCommand "${CUBEMX_DIR}/jre/bin/java${HOST_EXE_SUFFIX}")
+set(CubeMXParam "${CUBEMX_DIR}/STM32CubeMX${HOST_EXE_SUFFIX}")
 
-else ()
-    if (${CMAKE_HOST_WIN32})
-        set (CubeMXCommand "C:/Users/gabri/AppData/Local/Programs/STM32CubeMX/jre/bin/java.exe")
-        set (CubeMXParam "C:/Users/gabri/AppData/Local/Programs/STM32CubeMX/STM32CubeMX.exe")
-    else ()
-        set (CubeMXCommand "$ENV{HOME}/STM32CubeMX/jre/bin/java")
-        set (CubeMXParam "$ENV{HOME}/STM32CubeMX/STM32CubeMX")
-    endif ()
-
-endif ()
-
-
+if(CI_CUBEMX)
+    # CI has no display: run CubeMX inside a virtual X server.
+    set(CubeMXCommand xvfb-run --server-args=/"-screen 0 1280x800x24/" ${CubeMXCommand})
+endif()

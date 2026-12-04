@@ -28,7 +28,7 @@ It is a one-person project. The author works on Windows 11 with VS Code, CMake, 
 | `Hardware/CarrierPCB/` | **KiCad 10 project for the carrier PCB** (schematics, empty PCB layout, `gen_sch.py` generator) |
 | `Drivers/` | Driver interfaces, the same for every target (`Log.h`); each target implements them. MCU-level peripherals (UART, SPI, QSPI…) will go in `Peripherals/` |
 | `HAL/ST/` | Vendored STM32H7 HAL + CMSIS (git-ignored) |
-| `cmake/` | Build modules: toolchain, flags, HAL, CubeMX, firmware, console targets, `musashi.cmake` (Musashi 68000 core as a pinned CPM package and INTERFACE library; link it with `target_link_musashi(<target>)` so it compiles with that target's flags) |
+| `cmake/` | Build modules: toolchain, flags, HAL, CubeMX, firmware, console targets, `host.cmake` (all build-machine specifics: executable suffix, `HOST_C_COMPILER`, `CUBEMX_DIR`; install paths themselves are cache variables in `CMakePresets.json`), `musashi.cmake` (Musashi 68000 core as a pinned CPM package and INTERFACE library; link it with `target_link_musashi(<target>)` so it compiles with that target's flags) |
 | `ROMS/cps1/<game>/` | Local ROM chip dumps (git-ignored, user-supplied): `1941`, `sf2`, `sf2ce`, `megaman` |
 | `docs/` | `HARDWARE_PLAN.md` (authoritative hardware decisions + pin map), `IMPLEMENTATION_PLAN.md` (original roadmap, partly superseded), Arduino schematics/datasheets for the Portenta H7 (ABX00042) and Breakout (ASX00031). **Git-ignored — local only.** |
 | `STATUS.md` | Done / in-progress / to-do checklist. **The place to record progress.** |
