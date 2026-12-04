@@ -3,12 +3,23 @@ set(ST_DRIVERS_STM32H7XX_SRC_CM7 ${HAL_CM7_SRC})
 set(ST_DRIVERS_STM32H7XX_SRC_CM4 ${HAL_CM4_SRC})
 set(ST_DRIVERS_STM32H7XX_INCLUDES ${HAL_DRIVERS_INCLUDES})
 
+# Platform-independent CPS-1 core, compiled by both the emulator and the
+# firmware. FIRMWARE_SRC / EMULATION_SRC hold the target-only files.
 set(SOURCES
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/Cps1System.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/GameLayouts.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/CpsBConfig.cpp
+)
+
+# CM7 runs the 68k emulation, so it gets the core. CM4 (sound, planned) has
+# no Musashi and needs none of the core yet.
+set(VIDEOGAME_SOURCES_CM7
+    ${SOURCES}
     ${FIRMWARE_SRC}
 )
 
-set(VIDEOGAME_SOURCES
-    ${SOURCES}
+set(VIDEOGAME_SOURCES_CM4
+    ${FIRMWARE_SRC}
 )
 
 set(SYSTEM_SOURCES_CM7
@@ -19,7 +30,8 @@ set(SYSTEM_SOURCES_CM4
     ${ST_DRIVERS_STM32H7XX_SRC_CM4}
 )
 
-set (EMULATOR_SOURCES
+set(EMULATOR_SOURCES
+    ${SOURCES}
     ${EMULATION_SRC}
 )
 
@@ -72,7 +84,7 @@ set(VIDEOGAME_NAME Portenta_CM7_CPS1)
 if (CMAKE_CROSSCOMPILING)
 
 
-    add_console(${VIDEOGAME_NAME} "${VIDEOGAME_SOURCES}" "${SYSTEM_SOURCES_CM7}" ${CM7_LINKER_SCRIPTS} "cps1-cm7")
+    add_console(${VIDEOGAME_NAME} "${VIDEOGAME_SOURCES_CM7}" "${SYSTEM_SOURCES_CM7}" ${CM7_LINKER_SCRIPTS} "cps1-cm7")
     target_link_libraries(${VIDEOGAME_NAME} PRIVATE ${FIRMWARE_LINK_LIBS_CM7} lib::portenta::cps1::cm7 musashi)
     target_link_options(${VIDEOGAME_NAME} PRIVATE -Wl,--defsym=FLASHSIZE=2048K,--defsym=BOOTLOADERBLOCKSIZE=256K)
     target_compile_definitions(${VIDEOGAME_NAME} PRIVATE ${VIDEOGAME_DEFINES_CM7} USE_BOOTLOADER) # Debug and Release uses a bootloader
@@ -87,7 +99,7 @@ if (CMAKE_CROSSCOMPILING)
 
     set(VIDEOGAME_NAME Portenta_CM4_CPS1)
 
-    add_console(${VIDEOGAME_NAME} "${VIDEOGAME_SOURCES}" "${SYSTEM_SOURCES_CM4}" ${CM4_LINKER_SCRIPTS} "cps1-cm4")
+    add_console(${VIDEOGAME_NAME} "${VIDEOGAME_SOURCES_CM4}" "${SYSTEM_SOURCES_CM4}" ${CM4_LINKER_SCRIPTS} "cps1-cm4")
     target_link_libraries(${VIDEOGAME_NAME} PRIVATE ${FIRMWARE_LINK_LIBS_CM4} lib::portenta::cps1::cm4)
     target_link_options(${VIDEOGAME_NAME} PRIVATE -Wl,--defsym=FLASHSIZE=2048K,--defsym=BOOTLOADERBLOCKSIZE=256K)
     target_compile_definitions(${VIDEOGAME_NAME} PRIVATE ${VIDEOGAME_DEFINES_CM4} USE_BOOTLOADER) # Debug and Release uses a bootloader

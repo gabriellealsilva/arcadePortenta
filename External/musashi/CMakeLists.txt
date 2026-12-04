@@ -45,6 +45,9 @@ if(CMAKE_CROSSCOMPILING)
         "${MUSASHI_SRC}/softfloat/softfloat.c"
         "${MUSASHI_GEN}/m68kops.c"
     )
+    # The 68k runs on the CM7 only: build with its CPU/FPU flags so the
+    # objects match the firmware's hard-float ABI.
+    target_link_libraries(musashi PRIVATE hal::stm32h747::cm7)
 else()
     # Host build: m68kmake can be compiled with the same toolchain as everything else.
     add_executable(m68kmake EXCLUDE_FROM_ALL "${MUSASHI_SRC}/m68kmake.c")
