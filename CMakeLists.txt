@@ -63,10 +63,8 @@ endif ()
 # Strict warnings apply to our own code and to Musashi, but not to SDL3 above.
 include(cmake/cpp.cmake)
 
-CPMAddPackage(NAME m68000 GIT_REPOSITORY "https://github.com/kstenerud/Musashi.git" GIT_TAG "master") #repo has no tags
-
-# Third-party libraries (source fetched above via CPM)
-add_subdirectory(External/musashi)
+# Musashi 68000 core (CPM package, INTERFACE library)
+include(cmake/musashi.cmake)
 
 # IOC / hardware pin config (STM32CubeMX generated)
 add_subdirectory(Hardware/Portenta/CPS1)
