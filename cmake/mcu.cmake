@@ -64,10 +64,15 @@ endfunction()
 #[=================================================[
 add_mcu_executable(): one MCU firmware ELF plus .hex/.bin/.list
 
-CONSOLE_SOURCES:                      source to build the console firmware
-LINKER_SCRIPT:                        .ld file             
+CONSOLE_SOURCES:                      our sources (quoted list)
+SYSTEM_SOURCES:                       vendor sources, built with relaxed warnings (quoted list)
+LINKER_SCRIPT:                        exactly one .ld file
+dest_folder:                          install folder under bin/
 #]=================================================]
 function(add_mcu_executable target CONSOLE_SOURCES SYSTEM_SOURCES LINKER_SCRIPT dest_folder)
+    if (ARGN)
+        message(FATAL_ERROR "add_mcu_executable(${target}): unexpected extra arguments '${ARGN}' (unquoted list?)")
+    endif ()
 
     add_executable(${target} ${CONSOLE_SOURCES} ${SYSTEM_SOURCES})
 

@@ -20,16 +20,10 @@ if (CMAKE_CROSSCOMPILING)
         ${CMAKE_SOURCE_DIR}/Firmware/Loop/HardwareLog.cpp
     )
 
-    set(CM7_LINKER_SCRIPTS
-        ${CMAKE_SOURCE_DIR}/Hardware/Portenta/CPS1/Memory/stm32h747xx_flash_CM7.ld
-        ${CMAKE_SOURCE_DIR}/Hardware/Portenta/CPS1/Memory/stm32h747xx_sram1_CM7.ld)
-
-    set(CM4_LINKER_SCRIPTS
-        ${CMAKE_SOURCE_DIR}/Hardware/Portenta/CPS1/Memory/stm32h747xx_flash_CM4.ld
-        ${CMAKE_SOURCE_DIR}/Hardware/Portenta/CPS1/Memory/stm32h747xx_sram2_CM4.ld)
+    set(LINKER_SCRIPT_DIR ${CMAKE_SOURCE_DIR}/Hardware/Portenta/CPS1/Memory)
 
     set(EXE_NAME Portenta_CM7_CPS1)
-    add_mcu_executable(${EXE_NAME} "${CORE_SOURCES};${FIRMWARE_SOURCES}" "${HAL_CM7_SRC}" ${CM7_LINKER_SCRIPTS} "cps1-cm7")
+    add_mcu_executable(${EXE_NAME} "${CORE_SOURCES};${FIRMWARE_SOURCES}" "${HAL_CM7_SRC}" ${LINKER_SCRIPT_DIR}/stm32h747xx_flash_CM7.ld "cps1-cm7")
     target_link_libraries(${EXE_NAME} PRIVATE hal::stm32h747::cm7 lib::portenta::cps1::cm7)
     target_link_musashi(${EXE_NAME})
     target_link_options(${EXE_NAME} PRIVATE -Wl,--defsym=FLASHSIZE=2048K,--defsym=BOOTLOADERBLOCKSIZE=256K)
@@ -38,7 +32,7 @@ if (CMAKE_CROSSCOMPILING)
     target_include_directories(${EXE_NAME} SYSTEM PRIVATE ${HAL_DRIVERS_INCLUDES})
 
     set(EXE_NAME Portenta_CM4_CPS1)
-    add_mcu_executable(${EXE_NAME} "${FIRMWARE_SOURCES}" "${HAL_CM4_SRC}" ${CM4_LINKER_SCRIPTS} "cps1-cm4")
+    add_mcu_executable(${EXE_NAME} "${FIRMWARE_SOURCES}" "${HAL_CM4_SRC}" ${LINKER_SCRIPT_DIR}/stm32h747xx_flash_CM4.ld "cps1-cm4")
     target_link_libraries(${EXE_NAME} PRIVATE hal::stm32h747::cm4 lib::portenta::cps1::cm4)
     target_link_options(${EXE_NAME} PRIVATE -Wl,--defsym=FLASHSIZE=2048K,--defsym=BOOTLOADERBLOCKSIZE=256K)
     target_compile_definitions(${EXE_NAME} PRIVATE USE_HAL_DRIVER CORE_CM4 USE_BOOTLOADER) # Debug and Release use a bootloader
