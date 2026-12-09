@@ -11,9 +11,10 @@ End-product goal:
 - Video: VGA (LCD now) → 15 kHz CRT later, from the MCU's LTDC peripheral through an R-2R resistor DAC
 - Audio: I²S → PCM5102A DAC (line out), optional class-D amp for the cabinet later
 - Input: JAMMA arcade harness, read through a 74HC165 shift-register chain
-- ROMs: a microSD card holds the whole library; the bootloader menu copies the chosen game into the on-module QSPI flash and boots it with execute-in-place (XIP)
+- ROMs: a microSD card holds the whole library; the game-selection menu (called "bootloader menu" in the code) copies the chosen game into the on-module QSPI flash and boots it with execute-in-place (XIP)
+- Firmware: our own bootloader at `0x08000000` (replacing Arduino's). Development uses ST-Link/SWD; a release is locked and only accepts signed app updates over USB DFU (section 3, "Firmware updates and security")
 
-It is a one-person project. The author works on Windows 11 with VS Code, CMake, Ninja, KiCad 10 and STM32CubeMX.
+It is a one-person, personal, non-commercial project. The author works on Windows 11 with VS Code, CMake, Ninja, KiCad 10 and STM32CubeMX.
 
 ## 2. Repository map
 
@@ -30,7 +31,7 @@ It is a one-person project. The author works on Windows 11 with VS Code, CMake, 
 | `HAL/ST/` | Vendored STM32H7 HAL + CMSIS (git-ignored) |
 | `cmake/` | Build modules: toolchain, flags, HAL, CubeMX, firmware, console targets, `host.cmake` (all build-machine specifics: executable suffix, `HOST_C_COMPILER`, `CUBEMX_DIR`; install paths themselves are cache variables in `CMakePresets.json`), `musashi.cmake` (Musashi 68000 core as a pinned CPM package and INTERFACE library; link it with `target_link_musashi(<target>)` so it compiles with that target's flags) |
 | `ROMS/cps1/<game>/` | Local ROM chip dumps (git-ignored, user-supplied): `1941`, `sf2`, `sf2ce`, `megaman` |
-| `docs/` | `HARDWARE_PLAN.md` (authoritative hardware decisions + pin map), `IMPLEMENTATION_PLAN.md` (original roadmap, partly superseded), Arduino schematics/datasheets for the Portenta H7 (ABX00042) and Breakout (ASX00031). **Git-ignored — local only.** |
+| `docs/` | `HARDWARE_PLAN.md` (authoritative hardware decisions + pin map), `PERIPHERAL_PLAN.md` (which H747 peripheral does which job, with priorities), `IMPLEMENTATION_PLAN.md` (original roadmap, partly superseded), Arduino schematics/datasheets for the Portenta H7 (ABX00042) and Breakout (ASX00031). **Git-ignored — local only.** |
 | `STATUS.md` | Done / in-progress / to-do checklist. **The place to record progress.** |
 
 ## 3. Architecture
@@ -50,7 +51,18 @@ Firmware/Emulation   Firmware/Loop + Hardware/Portenta (LTDC, SAI, SDMMC, GPIO, 
 - **No virtual dispatch for ROM sources.** `IRomSource<Derived>` is CRTP; consumers are templates. `scanImpl` / `availableGamesImpl` / `readRomImpl` are public, so no `friend`.
 - **ROM ownership:** `Cps1System::load` takes non-owning `std::span`s over an already-assembled ROM image. On the host, `RomAssembler` builds the image from chip files. On hardware the spans will point straight at QSPI XIP (`0x90000000`) with no copy and no allocation.
 - **ROM layouts are per-title data**, taken from MAME's `src/mame/capcom/cps1.cpp`. They cannot be inferred from file counts or sizes (two incompatible 3-chip layouts look identical). Adding a game means adding a `Games/<name>.h` entry, not writing generic code.
-- **Bootloader menu** runs the same logic on both targets; only the renderer/controller differ (`SdlMenuRenderer.h`/`SdlMenuController.h` on host). The host binary starts in menu state, switches to emulation on selection and returns on ESC.
+- **Bootloader menu** (the game-selection menu) runs the same logic on both targets; only the renderer/controller differ (`SdlMenuRenderer.h`/`SdlMenuController.h` on host). The host binary starts in menu state, switches to emulation on selection and returns on ESC. On hardware it is part of the **app**, not of the firmware-update bootloader below; the two must stay separate (a rename to end the name clash is open in `STATUS.md`).
+
+### Firmware updates and security (decided 2026-12-09, tasks in `STATUS.md` §3)
+
+- **Our own bootloader** replaces the Arduino bootloader at `0x08000000`. It stays tiny: check the app, receive an update, verify it, write it, jump to the app. Everything else (SD, FAT, QSPI programming, menu UI) lives in the app, where it can still be fixed.
+- **Development:** ST-Link/SWD only (Pico debugprobe or ST-Link), debug builds, RDP Level 0.
+- **Release:** no debug features, no logs. RDP **Level 1** plus write protection (WRP) on the bootloader sector(s): the bootloader can never be changed, ST-Link cannot read or write the flash, but the bootloader still accepts app updates. Unlock = RDP back to Level 0 over ST-Link, which mass-erases the flash (the bootloader is reflashed afterwards).
+- **Never RDP Level 2.** It disables SWD and freezes the option bytes forever. Any script or code that sets RDP must refuse `0xCC`.
+- **Updates:** an external release tool over **USB DFU** on the USB-C port, served by our bootloader with an existing stack (ST USB Device Library or TinyUSB). Plan B: our own protocol (COBS framing + CRC32 + sequence/ACK) over USB CDC or a physical UART. No USB mass-storage (no drag-and-drop drive). DFU **upload (read-back) disabled**. Own VID/PID from pid.codes (VID `0x1209`).
+- **Images are signed**, not just hashed: SHA-256 only detects corruption. Ed25519 (e.g. Monocypher) or ECDSA-P256; the private key stays on the dev PC, the public key is compiled into the bootloader; anti-rollback version counter. The H747 has no crypto/HASH peripheral, so this runs in software.
+- **Firmware never comes from the SD card**, nor over a network. The SD card holds game ROM data only.
+- The ST ROM system bootloader (BOOT0) is a recovery path only: it has no signature check and cannot write the flash under RDP Level 1.
 
 ### Dual-core split (STM32H747, planned)
 
@@ -62,20 +74,26 @@ Firmware/Emulation   Firmware/Loop + Hardware/Portenta (LTDC, SAI, SDMMC, GPIO, 
 
 | Region | Address | Size | Use |
 |--------|---------|------|-----|
-| Internal flash | `0x08000000` | 2 MB | Arduino bootloader (256 KB), CM7 firmware from `0x08040000`, CM4 from `0x08100000` |
+| Internal flash | `0x08000000` | 2 MB (2 banks, 128 KB sectors) | Bank 1: our bootloader in sector 0 (planned; the Arduino bootloader, 256 KB, is still there today), CM7 app from `0x08040000` (may move to `0x08020000`, open in `STATUS.md`). Bank 2: CM4 from `0x08100000` |
 | ITCM | `0x00000000` | 64 KB | Hot 68k state, IRQ vectors |
-| DTCM | `0x20000000` | 128 KB | DMA buffers (non-cacheable) |
-| SRAM1/2/3 | `0x24000000` | 192 KB | GFX RAM, palette, framebuffer cache |
+| DTCM | `0x20000000` | 128 KB | Stack, hot data, SEGGER RTT buffers. Not cached; only MDMA (not DMA1/2) can reach it |
+| AXI SRAM (D1) | `0x24000000` | 512 KB | GFX RAM, palette, framebuffer cache |
+| SRAM1/2/3 (D2) | `0x30000000` | 288 KB | DMA buffers (audio, SDMMC), non-cacheable |
+| SRAM4 (D3) | `0x38000000` | 64 KB | M7↔M4 ring buffer, BDMA |
+| Backup SRAM | `0x38800000` | 4 KB | High scores/settings (battery-backed via VBAT, planned) |
 | QSPI XIP | `0x90000000` | 16 MB | Game ROM (XIP, never copied to RAM) |
-| SDRAM (FMC) | `0x70000000` | 8 MB | Framebuffers, tile decode caches, ROM-interleave work buffer |
+| SDRAM (FMC) | `0x70000000` | 8 MB | Framebuffers, tile decode caches, ROM work buffers |
+
+The CM7 linker script still declares only DTCM as RAM; the other regions are added with the linker-script task in `STATUS.md`. Check every address/size against RM0399 then.
 
 ### Hardware decisions (full rationale and pin map in `docs/HARDWARE_PLAN.md`)
 
 - Video is **LTDC RGB565 → R-2R ladder → DE-15**; no video DAC IC. A boot jumper picks 31 kHz (LCD) or 15.7 kHz (CRT) timing.
-- Inputs: 4× 74HC165 chain, **bit-banged** on 3 GPIOs. The breakout's "SPI1" is STM32 SPI2, which is the same peripheral as I2S2 (audio), so hardware SPI is unavailable.
-- microSD on SDMMC2. PB3 becomes SD_D2, so **SWO/trace is unavailable**; debug is SWD plus a UART console.
+- Inputs: 4× 74HC165 chain on 3 GPIOs, **without hardware SPI**: the breakout's "SPI1" is STM32 SPI2, which is the same peripheral as I2S2 (audio). Plan: a timer plus DMA drives the clock/load pins and samples the data pin, instead of CPU bit-banging. Bench input before the JAMMA harness comes from the PC keyboard over SEGGER RTT. No USB gamepads.
+- microSD on SDMMC2. PB3 becomes SD_D2, so **SWO/trace is unavailable**; debug is SWD plus **SEGGER RTT** (logs and bench input). There is no UART console.
 - Power: single 5 V rail into Portenta VIN (barrel/USB-C on the bench, JAMMA +5 V in the cab).
-- The earlier "PC flasher over USB" idea is **obsolete**; flashing is a menu action in the on-device bootloader.
+- The earlier "PC flasher over USB" idea is **obsolete** for game ROMs: copying a game to QSPI is a menu action. Firmware updates are a separate path (see "Firmware updates and security").
+- Peripheral choices (DMA2D, MDMA, CRC, RNG, JPEG, RTC backup SRAM, ADC…) and their priority are in `docs/PERIPHERAL_PLAN.md`.
 - JAMMA pitch is **3.96 mm**, not 2.54 mm (`IMPLEMENTATION_PLAN.md` is wrong here).
 - On `docs/IMPLEMENTATION_PLAN.md`: where it conflicts with `HARDWARE_PLAN.md`, the hardware plan wins.
 
@@ -116,13 +134,13 @@ cmake --build --preset=win-cross-compile-debug --target smoke_builds   # build e
 
 Outputs: `build/win-cross-compile-debug/Videogame/CPS-1/Portenta_CM7_CPS1_Debug.elf` and `…_CM4_CPS1_Debug.elf`, plus `.hex` and raw `.bin` next to them.
 
-**Flash layout:** the factory **Arduino bootloader stays at `0x08000000`** (USB DFU). CM7 firmware is linked at **`0x08040000`**, CM4 at `0x08100000`. There is **no bootloader handoff code yet**: VTOR, leftover NVIC/USB state and starting the CM4 (Arduino ships with the BCM4 option byte cleared) are still open (see `STATUS.md`).
+**Flash layout:** CM7 app linked at **`0x08040000`**, CM4 at `0x08100000`. Today the factory Arduino bootloader still sits at `0x08000000`; the plan is to replace it with our own bootloader (section 3, "Firmware updates and security"), first as a minimal jump-only version. The final sector layout and the app start-up code (VTOR, starting the CM4: Arduino ships with the BCM4 option byte cleared, LDO supply setting) are open in `STATUS.md`.
 
-**Flash:**
-- USB DFU, no probe: double-tap reset (green LED pulses), then VS Code task "DFU: Flash CM7" / "DFU: Flash CM4", i.e. `C:/dfu-util/dfu-util.exe -d 2341:035b -a 0 -s 0x08040000:leave -D <cm7>.bin` (CM4: `0x08100000`). DFU alt 1 is the QSPI flash (`0x90000000`).
+**Flash (development = SWD):**
 - SWD via a Pico H running debugprobe (CMSIS-DAP; GP2 SWCLK, GP3 SWDIO): tasks "Pico probe: Flash CM7/CM4" and debug configs "CPS-1 CM7/CM4 Debug (Pico probe)". OpenOCD needs `target/stm32h7x_dual_bank.cfg` (CM4 is in bank 2).
 - ST-Link: task "Build + Flash" (`STM32_Programmer_CLI`).
-- Factory flash backups (internal 2 MB + QSPI 16 MB) are in `docs/backups/portenta-2026-11-27/`.
+- Legacy, only while the Arduino bootloader is still on the board: USB DFU (double-tap reset, green LED pulses), tasks "DFU: Flash CM7/CM4", i.e. `C:/dfu-util/dfu-util.exe -d 2341:035b -a 0 -s 0x08040000:leave -D <cm7>.bin`. DFU alt 1 writes the QSPI flash (`0x90000000`): use it to put a test ROM in QSPI **before** the Arduino bootloader is overwritten (QSPI content survives). Release DFU will be served by our own bootloader instead.
+- Factory flash backups (internal 2 MB + QSPI 16 MB) are in `docs/backups/portenta-2026-11-27/`; they restore the Arduino bootloader.
 
 **Carrier PCB:** open `Hardware/CarrierPCB/ArcadePortenta.kicad_pro` in KiCad 10. See section 6.
 
@@ -131,11 +149,12 @@ There is **no automated test suite or CI yet**. Verify host changes by building 
 ## 5. Code conventions
 
 - **Language:** C++23, C23 with GNU extensions. Format with the repo `.clang-format`.
+- **Naming:** variables, `constexpr`/`const` constants and member variables are all **camelCase** (`cps1::video::width`, `cyclesPerFrame`, `progRom`). No ALL_CAPS constants and no `m_` prefix or trailing `_` to mark members. Preprocessor macros (`LOG`) stay ALL_CAPS. Older code that does not follow this yet is tracked in a separate rename issue; do not rename it as a side effect of unrelated changes.
 - **Warnings are errors:** `-Werror` with all/extra/double-promotion/unused. A change that adds a warning does not build.
 - **No exceptions, no RTTI, no thread-safe statics** (`-fno-exceptions -fno-rtti -fno-threadsafe-statics`). Return `bool`/status values instead of throwing.
 - **Embedded-friendly core:** no heap allocation in `Videogame/` hot paths, prefer `std::span`/fixed arrays, avoid virtual dispatch.
 - `Cps1System` is a singleton in practice: Musashi dispatches through a global pointer, so only one instance may be alive.
-- Logging goes through the `LOG` macro in `Drivers/Log.h`, which only declares `drivers::logMessage`; the emulator implements it in `Firmware/Emulation/EmulatorLog.cpp` (SDL), the firmware in `Firmware/Loop/HardwareLog.cpp` (stub for now; Segger RTT planned). It is compiled out in release builds.
+- Logging goes through the `LOG` macro in `Drivers/Log.h`, which only declares `drivers::logMessage`; the emulator implements it in `Firmware/Emulation/EmulatorLog.cpp` (SDL), the firmware in `Firmware/Loop/HardwareLog.cpp` (stub for now; SEGGER RTT planned, the only firmware log path, no UART). It is compiled out in release builds.
 - **Do not hand-edit CubeMX-generated files** in `Hardware/Portenta/CPS1/{CM7,CM4,Common}`. Change `CPS_1.ioc` and regenerate with `CPS_1.cubemx_script`.
 - Prefer small, focused commits on a feature branch. `main` is the integration branch and work lands through pull requests.
 
@@ -156,9 +175,10 @@ There is **no automated test suite or CI yet**. Verify host changes by building 
 - The renderer in `Cps1System` is a provisional debug view (Scroll1 + simple sprites). Tile codes are used as raw GFX ROM indices: the per-game GFX bank mapper and the real tile bit layout are not implemented, so `sf2` draws a garbled tile layer. `1941`/`sf2ce` stall in a wait loop and `megaman` stays black (see STATUS.md).
 - MAME 0.289 is installed at `C:\Users\gabri\Desktop\Codes\mame-0289\bin\mame.exe` (outside the repo) as a reference. Its source for `cps1.cpp`, `cps1_v.cpp` (CPS-B configs, palette, video) and `cps1.h` is saved beside it. Verify dumps with `mame.exe -rompath ROMS/cps1 -verifyroms <game>`. Run MAME from outside the repo: it writes `cfg/` and `snap/` into its working directory.
 - ROM files are copyrighted and git-ignored. Never commit them; never add a feature that downloads them.
-- Musashi is under a non-commercial licence. Swapping it for a permissive 68k core is a prerequisite if the project is ever distributed.
+- Musashi is under a non-commercial licence. That is fine: the project is personal and non-commercial. Swapping it for a permissive 68k core only matters if the project is ever distributed.
+- Never set RDP Level 2 on the chip (permanent lock, see section 3).
 - `.gitignore` ignores `*.json`, `/docs/`, `/ROMS/` and `/HAL/ST` on purpose. If a new tracked `.json` file is needed, add a `!` exception.
-- The H7 cache/MPU setup is the usual source of strange bugs: framebuffers write-through, DMA buffers non-cacheable.
+- The H7 cache/MPU setup is the usual source of strange bugs: framebuffers write-through, DMA buffers non-cacheable, SEGGER RTT buffers in DTCM or a non-cacheable region (the debugger reads RAM directly and would see stale cache lines). DMA1/2 cannot reach ITCM/DTCM; use MDMA there.
 
 ## 8. Working agreements for agents
 
