@@ -28,16 +28,13 @@ message("ASAN is " ${ASAN})
 
 include(cmake/host.cmake)
 include(cmake/get_cpm.cmake)
-include(cmake/consoles.cmake)
+include(cmake/mcu.cmake)
 include(cmake/cubeMX.cmake)
-include(cmake/firmware.cmake)
 include(cmake/HAL.cmake)
 include(cmake/stm32.cmake)
 
 if (NOT CMAKE_CROSSCOMPILING)
     find_package(SDL3 REQUIRED CONFIG)
-
-    set(ROMS_BASE_PATH "${CMAKE_SOURCE_DIR}/ROMS")
 endif ()
 
 # Strict warnings apply to our own code and to Musashi, but not to SDL3 above.
