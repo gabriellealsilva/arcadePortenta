@@ -1,39 +1,3 @@
-#[=================================================[
-target_consume_interface_library()
-
-copy INTERFACE target usage requirements into a concrete build target:
-- INTERFACE include directories and compile definitions are re-exposed as PUBLIC
-- INTERFACE sources are compiled into the concrete target as PRIVATE
-
-limitation: support ony one (1) interface_library per call to keep code readable. 
-            (list of interface_libraries are not supported at the moment!)
-#]=================================================]
-function(target_consume_interface_library target interface_library)
-    if (NOT TARGET ${interface_library})
-        message(FATAL_ERROR "target_consume_interface_library: target '${interface_library}' does not exist")
-    endif ()
-
-    get_target_property(interface_includes ${interface_library} INTERFACE_INCLUDE_DIRECTORIES)
-    if (interface_includes)
-        target_include_directories(${target} PUBLIC ${interface_includes})
-    endif ()
-
-    get_target_property(interface_system_includes ${interface_library} INTERFACE_SYSTEM_INCLUDE_DIRECTORIES)
-    if (interface_system_includes)
-        target_include_directories(${target} SYSTEM PUBLIC ${interface_system_includes})
-    endif ()
-
-    get_target_property(interface_definitions ${interface_library} INTERFACE_COMPILE_DEFINITIONS)
-    if (interface_definitions)
-        target_compile_definitions(${target} PUBLIC ${interface_definitions})
-    endif ()
-
-    get_target_property(interface_sources ${interface_library} INTERFACE_SOURCES)
-    if (interface_sources)
-        target_sources(${target} PRIVATE ${interface_sources})
-    endif ()
-endfunction()
-
 
 #[=================================================[
 post build function
@@ -98,12 +62,12 @@ function(target_mcu_options target linker_script)
 endfunction()
 
 #[=================================================[
-add_console() meta function to define  
+add_mcu_executable(): one MCU firmware ELF plus .hex/.bin/.list
 
 CONSOLE_SOURCES:                      source to build the console firmware
 LINKER_SCRIPT:                        .ld file             
 #]=================================================]
-function(add_console target CONSOLE_SOURCES SYSTEM_SOURCES LINKER_SCRIPT dest_folder) #   CONSOLE_INCLUDE_DIRECTORIES CONSOLE_SYSTEM_INCLUDE_DIRECTORIES)
+function(add_mcu_executable target CONSOLE_SOURCES SYSTEM_SOURCES LINKER_SCRIPT dest_folder)
 
     add_executable(${target} ${CONSOLE_SOURCES} ${SYSTEM_SOURCES})
 
