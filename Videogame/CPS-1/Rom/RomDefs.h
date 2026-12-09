@@ -16,7 +16,7 @@ enum class RomRegion : uint8_t
 
 /// @brief Identifies one ROM file within a game set.
 ///
-/// Passed to @ref IRomSource::readRom to specify which file to load.
+/// Passed to a @ref RomSource readRom() to specify which file to load.
 /// No dynamic allocation: on firmware @c filename is a @c string_view into
 /// QSPI flash; on host it is a short-lived view valid only for the duration
 /// of the @c readRom call.

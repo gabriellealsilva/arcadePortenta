@@ -25,7 +25,7 @@ void loadSlots(std::span<const RomSlot> slots, FilesystemRomSource& src,
         entry.size     = slot.size;
         entry.region   = slot.region;
 
-        if (!src.readRomImpl(game, entry, raw))
+        if (!src.readRom(game, entry, raw))
         {
             LOG("[CPS1] Failed to read '%s/%s'", game.id, slot.filename);
             continue;

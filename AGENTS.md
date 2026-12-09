@@ -21,7 +21,7 @@ It is a one-person, personal, non-commercial project. The author works on Window
 | Path | What lives there |
 |------|------------------|
 | `Videogame/CPS-1/core/` | Platform-independent CPS-1 emulation: `Cps1System` (MAME-accurate memory map, Musashi glue, palette build, provisional frame render), `CpsBConfig` (per-title CPS-B ID/multiplier/input setup), `RomLayout.h` + `GameLayouts.cpp` + `Games/*.h` (per-title ROM chip layouts) |
-| `Videogame/CPS-1/Rom/` | `RomDefs.h` (`RomEntry`, `GameDescriptor`) and `IRomSource.h` (CRTP ROM-source base) |
+| `Videogame/CPS-1/Rom/` | `RomDefs.h` (`RomEntry`, `GameDescriptor`) and `RomSource.h` (ROM-source concept) |
 | `Videogame/CPS-1/UI/BootloaderMenu.h` | Backend-neutral bootloader menu logic, shared by emulator and hardware |
 | `Firmware/Emulation/` | **Host (Windows/SDL3) backend**: `main.cpp` (flow + event loop), `CommandLine`, `SdlDisplay` (window/renderer/texture), `GameSession` (ROM buffers + running system), `Snapshot` (PNG), `FilesystemRomSource`, `RomAssembler`, `BootloaderMenu.h`, `EmulatorLog.cpp` |
 | `Firmware/Loop/` | Firmware entry points for CM7 / CM4 (`mainFirmware.cpp`, currently empty loops) |
@@ -40,7 +40,7 @@ It is a one-person, personal, non-commercial project. The author works on Window
 Game core (CPS-1 emulation)           platform-independent C++
   Musashi 68000, (Z80, YM2151, OKI6295 planned), CPS-A/B regs, GFX/sprites
         │
-Platform seams                        IRomSource<Derived> (CRTP); video/audio/input sinks planned
+Platform seams                        RomSource concept;   video/audio/input sinks planned
         │
   ┌─────┴───────────┐
 SDL3 backend         STM32 backend    two concrete implementations
@@ -48,7 +48,7 @@ Firmware/Emulation   Firmware/Loop + Hardware/Portenta (LTDC, SAI, SDMMC, GPIO, 
 ```
 
 - **Layering rule:** code under `Videogame/` must never include `<SDL3/SDL.h>` or `stm32h7xx_hal.h`. Backends consume the core, never the reverse.
-- **No virtual dispatch for ROM sources.** `IRomSource<Derived>` is CRTP; consumers are templates. `scanImpl` / `availableGamesImpl` / `readRomImpl` are public, so no `friend`.
+- **No virtual dispatch for ROM sources.** A backend is a plain class that satisfies the `RomSource` concept (`scan` / `availableGames` / `readRom`). Generic consumers constrain with `template<RomSource Src>`, so the check happens at the point of use.
 - **ROM ownership:** `Cps1System::load` takes non-owning `std::span`s over an already-assembled ROM image. On the host, `RomAssembler` builds the image from chip files. On hardware the spans will point straight at QSPI XIP (`0x90000000`) with no copy and no allocation.
 - **ROM layouts are per-title data**, taken from MAME's `src/mame/capcom/cps1.cpp`. They cannot be inferred from file counts or sizes (two incompatible 3-chip layouts look identical). Adding a game means adding a `Games/<name>.h` entry, not writing generic code.
 - **Bootloader menu** (the game-selection menu) runs the same logic on both targets; only the renderer/controller differ (`SdlMenuRenderer.h`/`SdlMenuController.h` on host). The host binary starts in menu state, switches to emulation on selection and returns on ESC. On hardware it is part of the **app**, not of the firmware-update bootloader below; the two must stay separate (a rename to end the name clash is open in `STATUS.md`).

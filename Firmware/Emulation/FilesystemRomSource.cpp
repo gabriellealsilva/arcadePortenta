@@ -1,5 +1,6 @@
 #include "FilesystemRomSource.h"
 #include "Log.h"
+#include "Rom/RomSource.h"
 #include <cstring>
 #include <fstream>
 
@@ -10,7 +11,7 @@ FilesystemRomSource::FilesystemRomSource(const std::filesystem::path& basePath)
     : basePath(basePath)
 {}
 
-void FilesystemRomSource::scanImpl()
+void FilesystemRomSource::scan()
 {
     available.clear();
 
@@ -31,14 +32,14 @@ void FilesystemRomSource::scanImpl()
     LOG("[ROM] scan complete: %d game(s) found", static_cast<int>(available.size()));
 }
 
-std::span<const GameDescriptor> FilesystemRomSource::availableGamesImpl() const
+std::span<const GameDescriptor> FilesystemRomSource::availableGames() const
 {
     return available;
 }
 
-bool FilesystemRomSource::readRomImpl(const GameDescriptor& game,
-                                      const RomEntry&       entry,
-                                      std::span<uint8_t>    dest)
+bool FilesystemRomSource::readRom(const GameDescriptor& game,
+                                  const RomEntry&       entry,
+                                  std::span<uint8_t>    dest)
 {
     if (dest.size() < entry.size)
         return false;
@@ -52,5 +53,7 @@ bool FilesystemRomSource::readRomImpl(const GameDescriptor& game,
         f.read(reinterpret_cast<char*>(dest.data()),
                static_cast<std::streamsize>(entry.size)));
 }
+
+static_assert(RomSource<FilesystemRomSource>);
 
 } // namespace cps1
