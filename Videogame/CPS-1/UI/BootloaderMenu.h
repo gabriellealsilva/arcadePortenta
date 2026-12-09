@@ -27,7 +27,7 @@ enum class MenuInput
 ///
 /// The host emulator implements this over SDL_RenderDebugText/SDL_RenderFillRect;
 /// hardware will implement it over an LTDC glyph blitter. Checked via
-/// @c concept rather than virtual dispatch, matching @ref IRomSource.
+/// @c concept rather than virtual dispatch, matching @ref RomSource.
 template<typename T>
 concept MenuRenderer = requires(T& r, float x, float y, float w, float h, const char* text, Color c)
 {
@@ -64,7 +64,7 @@ public:
 
     /// @brief Replace the game list and reset the cursor to the first entry.
     /// @param games Non-owning view into the array returned by
-    ///              @ref IRomSource::availableGames. The backing storage must
+    ///              @ref RomSource availableGames(). The backing storage must
     ///              outlive this menu object.
     void setGames(std::span<const GameDescriptor> games)
     {

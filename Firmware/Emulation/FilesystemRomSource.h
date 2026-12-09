@@ -1,12 +1,13 @@
 #pragma once
-#include "Rom/IRomSource.h"
+#include "Rom/RomDefs.h"
 #include <filesystem>
+#include <span>
 #include <vector>
 
 namespace cps1
 {
 
-/// @brief IRomSource backend that discovers game sets from the host filesystem.
+/// @brief RomSource backend that discovers game sets from the host filesystem.
 ///
 /// Expected directory layout:
 /// @code
@@ -17,9 +18,9 @@ namespace cps1
 ///     ...
 /// @endcode
 ///
-/// @ref scanImpl enumerates sub-directories without a hardcoded game database.
-/// @ref readRomImpl opens files from disk on demand, with no caching.
-class FilesystemRomSource : public IRomSource<FilesystemRomSource>
+/// @ref scan enumerates sub-directories without a hardcoded game database.
+/// @ref readRom opens files from disk on demand, with no caching.
+class FilesystemRomSource
 {
 public:
     /// @brief Construct with the root directory that contains game sub-folders.
@@ -27,17 +28,17 @@ public:
     explicit FilesystemRomSource(const std::filesystem::path& basePath);
 
     /// @brief Enumerate all sub-directories of @c basePath as available games.
-    void scanImpl();
+    void scan();
 
-    /// @brief Return the list built by the last @ref scanImpl call.
-    std::span<const GameDescriptor> availableGamesImpl() const;
+    /// @brief Return the list built by the last @ref scan call.
+    [[nodiscard]] std::span<const GameDescriptor> availableGames() const;
 
     /// @brief Read @c entry.size bytes from @c basePath/game.id/entry.filename
     ///        into @c dest.
     /// @return @c false if the file cannot be opened or @c dest is too small.
-    bool readRomImpl(const GameDescriptor& game,
-                     const RomEntry&       entry,
-                     std::span<uint8_t>    dest);
+    [[nodiscard]] bool readRom(const GameDescriptor& game,
+                               const RomEntry&       entry,
+                               std::span<uint8_t>    dest);
 
 private:
     std::filesystem::path      basePath;
@@ -45,6 +46,3 @@ private:
 };
 
 } // namespace cps1
-
-static_assert(cps1::RomSourceImpl<cps1::FilesystemRomSource>,
-              "FilesystemRomSource must satisfy the RomSourceImpl concept");
