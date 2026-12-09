@@ -42,16 +42,6 @@ if (CMAKE_CXX_COMPILER_ID STREQUAL "Clang") # Warnings supproted only by Clang
     )
 endif()
 
-if (${COPY_PROTECTION_DISABLED})
-    # Disable of copy protection only for release firmware and bootloader
-    if (${CMAKE_BUILD_TYPE} STREQUAL "Release" AND ${CMAKE_CROSSCOMPILING})
-        message("Build Bootloader and Firmware with copy protection. Only for internal use!")
-        add_compile_definitions(COPY_PROTECTION_DISABLED)
-    else ()
-        error("COPY_PROTECTION_DISABLED only for release builds / not for emulation")
-    endif ()
-endif ()
-
 if (NOT CMAKE_CROSSCOMPILING AND ASAN)
         message("Address Sanitizer enabled")
 
@@ -87,17 +77,6 @@ if (${WIN32})
     add_compile_options(
             -mno-ms-bitfields
     )
-endif ()
-
-
-
-#add_compile_options(-fno-inline-functions -fno-move-loop-invariants)
-
-find_package(Git REQUIRED)
-
-if (BUILD_NUMBER)
-    add_compile_definitions(BUILD_NUMBER=${BUILD_NUMBER})
-    message("build nummer = ${BUILD_NUMBER}")
 endif ()
 
 if (CMAKE_BUILD_TYPE MATCHES Debug)

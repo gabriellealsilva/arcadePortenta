@@ -1,23 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-# Using Cross compiling toolchain:
-# cd build
-# Debug version:
-# cmake .. -DTOOLCHAIN=/opt/toolchains/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-eabi
-
-#
-# Release version:
-# -DCMAKE_BUILD_TYPE=Release
-# cmake .. -DCMAKE_BUILD_TYPE=Release
-# cmake .. -DTOOLCHAIN=/opt/toolchains/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-eabi -DCMAKE_BUILD_TYPE=Release
-#
-# Install into local bin folder
-# -DCMAKE_INSTALL_PREFIX=.
-#
-# Disable copy protection
-# Works only for release firmware and bootloader
-# -DCOPY_PROTECTION_DISABLED=ON
-
+# Configure and build with the presets in CMakePresets.json (see AGENTS.md section 4).
 
 # Define cross compile compiler (gcc), need to be defined before project
 if (TOOLCHAIN)
@@ -34,8 +17,6 @@ project(Arcade-Portenta LANGUAGES C CXX ASM)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(ASAN "compile and link with address sanitizer" OFF )
-option(COPY_PROTECTION_DISABLED "Disable Copy Protection checks (only Release and Cross Compile)" OFF)
-option(REPORT_GCC_INCLUDES "Enable GCC header include tracing (-H) for C/C++ compilation." OFF)
 
 # Language standards: C++23, GNU/C 23
 set(CMAKE_C_STANDARD 23)
@@ -43,10 +24,8 @@ set(CMAKE_CXX_STANDARD 23)
 
 message("Cross Compiling is " ${CMAKE_CROSSCOMPILING})
 message("CMAKE_BUILD_TYPE is " ${CMAKE_BUILD_TYPE})
-message("COPY_PROTECTION_DISABLED is " ${COPY_PROTECTION_DISABLED})
 message("ASAN is " ${ASAN})
 
-#include(cmake/bootloader.cmake)
 include(cmake/host.cmake)
 include(cmake/get_cpm.cmake)
 include(cmake/consoles.cmake)
@@ -70,14 +49,6 @@ include(cmake/musashi.cmake)
 # IOC / hardware pin config (STM32CubeMX generated)
 add_subdirectory(Hardware/Portenta/CPS1)
 add_subdirectory(Videogame/CPS-1)
-
-# Bootloader
-#add_subdirectory(Bootloader)
-
-
-if (NOT CMAKE_CROSSCOMPILING)
-    SET(TARGET_PREFIX Emulator-)
-endif ()
 
 # Smoke test: verify core targets build cleanly
 if (CMAKE_CROSSCOMPILING)
