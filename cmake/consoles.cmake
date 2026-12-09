@@ -80,23 +80,17 @@ endfunction()
 tweak cross compile targets
 
 - set linker options
-- force .elf as extension
-- rename target, if COPY_PROTECTION_DISABLED
+- force .elf as extension, append _<build type> to the name
 #]=================================================]
 function(target_mcu_options target linker_script)
-    set(NAME_SUFFIX "_${CMAKE_BUILD_TYPE}")
-    if (${CMAKE_BUILD_TYPE} STREQUAL "Release" AND ${COPY_PROTECTION_DISABLED})
-        set(NAME_SUFFIX "-NoProtect${NAME_SUFFIX}")
-    endif ()
-
     set_target_properties(${target} PROPERTIES
-        OUTPUT_NAME ${target}${NAME_SUFFIX}
+        OUTPUT_NAME ${target}_${CMAKE_BUILD_TYPE}
         SUFFIX ".elf"
     )
 
     target_link_options(${target}
         PRIVATE -Wl,-Map,$<TARGET_FILE_DIR:${target}>/$<TARGET_FILE_BASE_NAME:${target}>.map
-        -T ${linker_script} -L${CMAKE_SOURCE_DIR}/ldscripts
+        -T ${linker_script}
         # since the STM32 MCU don't have a memory manager, this warning is not relevant.
         -Wl,--no-warn-rwx-segment
     )
