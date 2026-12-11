@@ -16,7 +16,6 @@ if (CMAKE_CROSSCOMPILING)
 
     # Portenta firmware, one ELF per core
     set(FIRMWARE_SOURCES
-        ${CMAKE_SOURCE_DIR}/Firmware/Loop/mainFirmware.cpp
         ${CMAKE_SOURCE_DIR}/Firmware/Loop/HardwareLog.cpp
     )
 
