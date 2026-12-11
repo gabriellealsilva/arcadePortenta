@@ -25,7 +25,7 @@ It is a one-person, personal, non-commercial project. The author works on Window
 | `Videogame/CPS-1/UI/BootloaderMenu.h` | Backend-neutral bootloader menu logic, shared by emulator and hardware |
 | `Firmware/Emulation/` | **Host (Windows/SDL3) backend**: `main.cpp` (flow + event loop), `CommandLine`, `SdlDisplay` (window/renderer/texture), `GameSession` (ROM buffers + running system), `Snapshot` (PNG), `FilesystemRomSource`, `RomAssembler`, `BootloaderMenu.h`, `EmulatorLog.cpp` |
 | `Firmware/Loop/` | Firmware entry points for CM7 / CM4 (`mainFirmware.cpp`, currently empty loops) |
-| `Hardware/Portenta/CPS1/` | STM32CubeMX project (`CPS_1.ioc`, `CPS_1.cubemx_script`), generated HAL init for CM7/CM4/Common, linker scripts in `Memory/` |
+| `Hardware/Portenta/CPS1/` | STM32CubeMX project (`CPS_1.ioc`, `CPS_1.cubemx_script`), generated HAL init for CM7/CM4, ST start-up and system files copied once from ST's templates (startup `.s`, `Common/Src/`), linker scripts in `Memory/` |
 | `Hardware/CarrierPCB/` | **KiCad 10 project for the carrier PCB** (schematics, empty PCB layout, `gen_sch.py` generator) |
 | `Drivers/` | Driver interfaces, the same for every target (`Log.h`); each target implements them. MCU-level peripherals (UART, SPI, QSPI…) will go in `Peripherals/` |
 | `HAL/ST/` | Vendored STM32H7 HAL + CMSIS (git-ignored) |
@@ -155,7 +155,8 @@ There is **no automated test suite or CI yet**. Verify host changes by building 
 - **Embedded-friendly core:** no heap allocation in `Videogame/` hot paths, prefer `std::span`/fixed arrays, avoid virtual dispatch.
 - `Cps1System` is a singleton in practice: Musashi dispatches through a global pointer, so only one instance may be alive.
 - Logging goes through the `LOG` macro in `Drivers/Log.h`, which only declares `drivers::logMessage`; the emulator implements it in `Firmware/Emulation/EmulatorLog.cpp` (SDL), the firmware in `Firmware/Loop/HardwareLog.cpp` (stub for now; SEGGER RTT planned, the only firmware log path, no UART). It is compiled out in release builds.
-- **Do not hand-edit CubeMX-generated files** in `Hardware/Portenta/CPS1/{CM7,CM4,Common}`. Change `CPS_1.ioc` and regenerate with `CPS_1.cubemx_script`.
+- **Do not hand-edit CubeMX-generated files**: `main.c`/`main.h`, `stm32h7xx_it.c`/`.h`, `stm32h7xx_hal_msp.c` and `stm32h7xx_hal_conf.h` in `Hardware/Portenta/CPS1/{CM7,CM4}`. Change `CPS_1.ioc` and regenerate with `CPS_1.cubemx_script`; only code inside `USER CODE BEGIN`/`END` blocks survives a regeneration.
+- The startup files (`CM7/startup_stm32h747xx_CM7.s`, `CM4/startup_stm32h747xx_CM4.s`) and `Common/Src/` (`system_stm32h7xx_dualcore_boot_cm4_cm7.c`, `syscalls.c`, `sysmem.c`) are copied once from ST's templates. Regeneration does not rewrite them (checked 2026-12-11 by regenerating a copy of the project), so they are ours to edit. Not checked: whether CubeMX copies a fresh template when one of them is deleted.
 - Prefer small, focused commits on a feature branch. `main` is the integration branch and work lands through pull requests.
 
 ## 6. Carrier PCB (KiCad) — read before touching `Hardware/CarrierPCB/`
