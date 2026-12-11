@@ -24,7 +24,7 @@ It is a one-person, personal, non-commercial project. The author works on Window
 | `Videogame/CPS-1/Rom/` | `RomDefs.h` (`RomEntry`, `GameDescriptor`) and `RomSource.h` (ROM-source concept) |
 | `Videogame/CPS-1/UI/BootloaderMenu.h` | Backend-neutral bootloader menu logic, shared by emulator and hardware |
 | `Firmware/Emulation/` | **Host (Windows/SDL3) backend**: `main.cpp` (flow + event loop), `CommandLine`, `SdlDisplay` (window/renderer/texture), `GameSession` (ROM buffers + running system), `Snapshot` (PNG), `FilesystemRomSource`, `RomAssembler`, `BootloaderMenu.h`, `EmulatorLog.cpp` |
-| `Firmware/Loop/` | Firmware entry points for CM7 / CM4 (`mainFirmware.cpp`, currently empty loops) |
+| `Firmware/Loop/` | Firmware-side code shared by both cores: `HardwareLog.cpp` (`LOG` stub). The entry point is each core's CubeMX `main.c`; the main firmware will be a frame-synced super-loop with interrupts/DMA (#65), not written yet |
 | `Hardware/Portenta/CPS1/` | STM32CubeMX project (`CPS_1.ioc`, `CPS_1.cubemx_script`), generated HAL init for CM7/CM4/Common, linker scripts in `Memory/` |
 | `Hardware/CarrierPCB/` | **KiCad 10 project for the carrier PCB** (schematics, empty PCB layout, `gen_sch.py` generator) |
 | `Drivers/` | Driver interfaces, the same for every target (`Log.h`); each target implements them. MCU-level peripherals (UART, SPI, QSPI…) will go in `Peripherals/` |
