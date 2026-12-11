@@ -139,7 +139,7 @@ Outputs: `build/win-cross-compile-debug/Videogame/CPS-1/Portenta_CM7_CPS1_Debug.
 **Flash (development = SWD):**
 - SWD via a Pico H running debugprobe (CMSIS-DAP; GP2 SWCLK, GP3 SWDIO): tasks "Pico probe: Flash CM7/CM4" and debug configs "CPS-1 CM7/CM4 Debug (Pico probe)". OpenOCD needs `target/stm32h7x_dual_bank.cfg` (CM4 is in bank 2).
 - ST-Link: task "Build + Flash" (`STM32_Programmer_CLI`).
-- Legacy, only while the Arduino bootloader is still on the board: USB DFU (double-tap reset, green LED pulses), tasks "DFU: Flash CM7/CM4", i.e. `C:/dfu-util/dfu-util.exe -d 2341:035b -a 0 -s 0x08040000:leave -D <cm7>.bin`. DFU alt 1 writes the QSPI flash (`0x90000000`): use it to put a test ROM in QSPI **before** the Arduino bootloader is overwritten (QSPI content survives). Release DFU will be served by our own bootloader instead.
+- Legacy, only while the Arduino bootloader is still on the board: USB DFU (double-tap reset, green LED pulses), tasks "DFU: Flash CM7/CM4", i.e. `C:/dfu-util/dfu-util-static.exe -d 2341:035b -a 0 -s 0x08040000:leave -D <cm7>.bin`. DFU alt 1 writes the QSPI flash (`0x90000000`): use it to put a test ROM in QSPI **before** the Arduino bootloader is overwritten (QSPI content survives). Use `dfu-util-static.exe`: the plain `dfu-util.exe` in that folder needs a `libusb-1.0.dll` that is not there (fails with `0xC0000135`). Release DFU will be served by our own bootloader instead.
 - Factory flash backups (internal 2 MB + QSPI 16 MB) are in `docs/backups/portenta-2026-11-27/`; they restore the Arduino bootloader.
 
 **Carrier PCB:** open `Hardware/CarrierPCB/ArcadePortenta.kicad_pro` in KiCad 10. See section 6.
