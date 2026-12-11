@@ -134,7 +134,7 @@ cmake --build --preset=win-cross-compile-debug --target smoke_builds   # build e
 
 Outputs: `build/win-cross-compile-debug/Videogame/CPS-1/Portenta_CM7_CPS1_Debug.elf` and `…_CM4_CPS1_Debug.elf`, plus `.hex` and raw `.bin` next to them.
 
-**Flash layout:** CM7 app linked at **`0x08040000`**, CM4 at `0x08100000`. Today the factory Arduino bootloader still sits at `0x08000000`; the plan is to replace it with our own bootloader (section 3, "Firmware updates and security"), first as a minimal jump-only version. The final sector layout and the app start-up code (VTOR, starting the CM4: Arduino ships with the BCM4 option byte cleared, LDO supply setting) are open in `STATUS.md`.
+**Flash layout:** CM7 app linked at **`0x08040000`**, CM4 at `0x08100000`. Today the factory Arduino bootloader still sits at `0x08000000`; the plan is to replace it with our own bootloader (section 3, "Firmware updates and security"), first as a minimal jump-only version. The final sector layout and the app start-up code (starting the CM4: Arduino ships with the BCM4 option byte cleared, see #62; LDO supply setting) are open in `STATUS.md`. `SystemInit` sets VTOR on both cores from the linker-placed `g_pfnVectors` (#60).
 
 **Flash (development = SWD):**
 - SWD via a Pico H running debugprobe (CMSIS-DAP; GP2 SWCLK, GP3 SWDIO): tasks "Pico probe: Flash CM7/CM4" and debug configs "CPS-1 CM7/CM4 Debug (Pico probe)". OpenOCD needs `target/stm32h7x_dual_bank.cfg` (CM4 is in bank 2).
