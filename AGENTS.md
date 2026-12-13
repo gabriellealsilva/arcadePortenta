@@ -28,8 +28,7 @@ It is a one-person, personal, non-commercial project. The author works on Window
 | `Hardware/Portenta/CPS1/` | STM32CubeMX project (`CPS_1.ioc`, `CPS_1.cubemx_script`), generated HAL init for CM7/CM4/Common, linker scripts in `Memory/` |
 | `Hardware/CarrierPCB/` | **KiCad 10 project for the carrier PCB** (schematics, empty PCB layout, `gen_sch.py` generator) |
 | `Drivers/` | Driver interfaces, the same for every target (`Log.h`); each target implements them. MCU-level peripherals (UART, SPI, QSPI…) will go in `Peripherals/` |
-| `HAL/ST/` | Vendored STM32H7 HAL + CMSIS (git-ignored) |
-| `cmake/` | Build modules: toolchain, flags, HAL, CubeMX, `mcu.cmake` (`add_mcu_executable`: ELF + .hex/.bin/.list), `host.cmake` (all build-machine specifics: executable suffix, `HOST_C_COMPILER`, `CUBEMX_DIR`; install paths themselves are cache variables in `CMakePresets.json`), `musashi.cmake` (Musashi 68000 core as a pinned CPM package and INTERFACE library; link it with `target_link_musashi(<target>)` so it compiles with that target's flags) |
+| `cmake/` | Build modules: toolchain, flags, `HAL.cmake` (ST HAL v1.11.6, CMSIS device v1.10.7 and CMSIS core v5.9.0_20250520 as pinned CPM packages, fetched only for cross builds), CubeMX, `mcu.cmake` (`add_mcu_executable`: ELF + .hex/.bin/.list), `host.cmake` (all build-machine specifics: executable suffix, `HOST_C_COMPILER`, `CUBEMX_DIR`; install paths themselves are cache variables in `CMakePresets.json`), `musashi.cmake` (Musashi 68000 core as a pinned CPM package and INTERFACE library; link it with `target_link_musashi(<target>)` so it compiles with that target's flags) |
 | `ROMS/cps1/<game>/` | Local ROM chip dumps (git-ignored, user-supplied): `1941`, `sf2`, `sf2ce`, `megaman` |
 | `docs/` | `HARDWARE_PLAN.md` (authoritative hardware decisions + pin map), `PERIPHERAL_PLAN.md` (which H747 peripheral does which job, with priorities), `IMPLEMENTATION_PLAN.md` (original roadmap, partly superseded), Arduino schematics/datasheets for the Portenta H7 (ABX00042) and Breakout (ASX00031). **Git-ignored — local only.** |
 | `STATUS.md` | Done / in-progress / to-do checklist. **The place to record progress.** |
@@ -177,7 +176,7 @@ There is **no automated test suite or CI yet**. Verify host changes by building 
 - ROM files are copyrighted and git-ignored. Never commit them; never add a feature that downloads them.
 - Musashi is under a non-commercial licence. That is fine: the project is personal and non-commercial. Swapping it for a permissive 68k core only matters if the project is ever distributed.
 - Never set RDP Level 2 on the chip (permanent lock, see section 3).
-- `.gitignore` ignores `*.json`, `/docs/`, `/ROMS/` and `/HAL/ST` on purpose. If a new tracked `.json` file is needed, add a `!` exception.
+- `.gitignore` ignores `*.json`, `/docs/` and `/ROMS/` on purpose. If a new tracked `.json` file is needed, add a `!` exception.
 - The H7 cache/MPU setup is the usual source of strange bugs: framebuffers write-through, DMA buffers non-cacheable, SEGGER RTT buffers in DTCM or a non-cacheable region (the debugger reads RAM directly and would see stale cache lines). DMA1/2 cannot reach ITCM/DTCM; use MDMA there.
 
 ## 8. Working agreements for agents
