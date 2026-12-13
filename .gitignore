@@ -55,7 +55,6 @@ CLAUDE.md
 STATUS.md
 /docs/
 /ROMS/
-/HAL/ST
 
 # KiCad carrier PCB (Hardware/CarrierPCB): *.json above would swallow the project file
 !/Hardware/CarrierPCB/*.kicad_pro
