@@ -32,3 +32,11 @@ else()
 endif()
 
 set(CUBEMX_DIR "${CUBEMX_DEFAULT_DIR}" CACHE PATH "STM32CubeMX install folder")
+
+# CPM download cache: one copy of each CPM package (and of CPM itself),
+# shared by all build folders and presets and kept when build/ is deleted.
+# The repo-local .cpm-cache/ (git-ignored) is the default; a CPM_SOURCE_CACHE
+# environment variable or -DCPM_SOURCE_CACHE=<dir> overrides it.
+if(NOT DEFINED CPM_SOURCE_CACHE AND NOT DEFINED ENV{CPM_SOURCE_CACHE})
+    set(CPM_SOURCE_CACHE "${CMAKE_SOURCE_DIR}/.cpm-cache" CACHE PATH "CPM package download cache")
+endif()
