@@ -101,6 +101,8 @@ The CM7 linker script still declares only DTCM as RAM; the other regions are add
 
 Run from the repository root. Toolchain: CMake ≥ 3.22, Ninja, GNU Arm Embedded 14.3 at `C:/arm-none-eabi/14.3_rel1`, OpenOCD ≥ 0.12 at `C:/openocd/`. SDL3 is fetched automatically by CPM (static, no DLL).
 
+CPM packages are downloaded once into `<repo>/.cpm-cache/` (git-ignored) and shared by every preset; deleting `build/` does not download them again. Set the `CPM_SOURCE_CACHE` environment variable to use another folder (default set in `cmake/host.cmake`).
+
 **Host emulator (SDL3, Windows)**
 
 | Preset | Use for | `LOG` | Flags |
